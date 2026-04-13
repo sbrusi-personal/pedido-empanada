@@ -61,7 +61,6 @@ const STORAGE_KEY = "empanadas-v2";
 const DEFAULT_PEOPLE = ['Naty','Lucho','Juanes','Gonza','Nanu','Sebi','Karu','Xime','Amy','Bruno','Ele','Benja','Cami','Meitu','Ari'];
 
 const EMPANADAS = [
-  // ── Clásicas ────────────────────────────────────────────────
   {id:'carne_cuchillo',   name:'Carne a Cuchillo',         cat:'Clásicas', emoji:'🥩'},
   {id:'carne',            name:'Carne',                    cat:'Clásicas', emoji:'🥩'},
   {id:'carne_picante',    name:'Carne Picante',            cat:'Clásicas', emoji:'🌶️'},
@@ -72,7 +71,6 @@ const EMPANADAS = [
   {id:'acelga',           name:'Acelga',                   cat:'Clásicas', emoji:'🥬'},
   {id:'jamon_anana',      name:'Jamón y Ananá',            cat:'Clásicas', emoji:'🍍'},
   {id:'humita',           name:'Humita',                   cat:'Clásicas', emoji:'🌽'},
-  // ── Especiales ──────────────────────────────────────────────
   {id:'gourmet',          name:'Gourmet',                  cat:'Especiales', emoji:'⭐'},
   {id:'caprese',          name:'Caprese',                  cat:'Especiales', emoji:'🍅'},
   {id:'mediterranea',     name:'Mediterránea',             cat:'Especiales', emoji:'🫒'},
@@ -93,7 +91,6 @@ const EMPANADAS = [
   {id:'del_bosque',       name:'Del Bosque',               cat:'Especiales', emoji:'🌲'},
   {id:'crema_esparragos', name:'Crema de Espárragos',      cat:'Especiales', emoji:'🥦'},
   {id:'pollo_champignon', name:'Pollo al Champignon',      cat:'Especiales', emoji:'🍗'},
-  // ── Pescados / Otros ────────────────────────────────────────
   {id:'atun',             name:'Atún',                     cat:'Otros', emoji:'🐟'},
   {id:'atun_roquefort',   name:'Atún al Roquefort',        cat:'Otros', emoji:'🐟'},
   {id:'panceta_verdeo',   name:'Panceta al Verdeo',        cat:'Otros', emoji:'🥓'},
@@ -492,7 +489,7 @@ function SetupScreen({ setScreen, startOrder, myName: savedName }) {
         {selected.length > 0 && (
           <div style={{marginBottom:20}}>
             <div style={{color:'#ffffff60',fontSize:12,marginBottom:10,fontWeight:600,letterSpacing:.5}}>
-              ¿VOS QUÉ SOS?
+              ¿VOS QUIEN SOS?
             </div>
             <div style={{display:'flex',flexWrap:'wrap',gap:8}}>
               {selected.map(name => (
