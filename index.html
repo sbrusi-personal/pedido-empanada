@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>🫔 Empanadas</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap');
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+    body{background:#1a0a00;color:#fff;font-family:'Inter',sans-serif;min-height:100dvh;overflow-x:hidden}
+    button{font-family:'Inter',sans-serif;cursor:pointer;border:none;outline:none}
+    input{font-family:'Inter',sans-serif;outline:none;border:none}
+    .title-font{font-family:'Bebas Neue',cursive}
+    /* scrollbars */
+    ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#ffffff33;border-radius:4px}
+    /* animations */
+    @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes slideUp{from{opacity:0;transform:translateY(100%)}to{opacity:1;transform:translateY(0)}}
+    @keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.25)}100%{transform:scale(1)}}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+    .fade-in{animation:fadeIn .3s ease both}
+    .slide-up{animation:slideUp .35s cubic-bezier(.2,.8,.3,1) both}
+    .popping{animation:pop .2s ease}
+    /* layout */
+    .screen{min-height:100dvh;display:flex;flex-direction:column}
+    /* buttons */
+    .btn{display:inline-flex;align-items:center;justify-content:center;border-radius:12px;font-weight:700;transition:transform .12s,opacity .12s;padding:0 20px;height:52px;font-size:15px}
+    .btn:active{transform:scale(.96);opacity:.88}
+    .btn-primary{background:#75ACDF;color:#fff}
+    .btn-danger{background:#c0392b;color:#fff}
+    .btn-ghost{background:#ffffff15;color:#fff}
+    .btn-full{width:100%}
+    .btn-xl{height:64px;font-size:18px;border-radius:16px}
+    /* cards */
+    .card{background:#2a1200;border-radius:16px;border:1px solid #ffffff10}
+    /* overlay */
+    .overlay{position:fixed;inset:0;background:#000000cc;z-index:100;display:flex;align-items:flex-end}
+    .sheet{background:#1e0e00;border-radius:24px 24px 0 0;width:100%;max-height:90dvh;overflow-y:auto;padding:20px}
+    .sheet-handle{width:40px;height:4px;background:#ffffff30;border-radius:2px;margin:0 auto 20px}
+    /* misc */
+    .badge{display:inline-flex;align-items:center;justify-content:center;background:#75ACDF;color:#fff;border-radius:99px;font-size:12px;font-weight:700;min-width:20px;height:20px;padding:0 6px}
+    .pill{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:6px 14px;font-size:13px;font-weight:600}
+    .chip{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:5px 12px;font-size:13px;font-weight:600;cursor:pointer;transition:transform .1s}
+    .chip:active{transform:scale(.94)}
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<script type="text/babel">
+
+// ═══════════════════════════════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════════════════════════════
+const BACKEND = ""; // ← pegar URL de Apps Script acá
+const STORAGE_KEY = "empanadas-v2";
+
+const DEFAULT_PEOPLE = ['Naty','Lucho','Juanes','Gonza','Nanu','Sebi','Karu','Xime','Amy','Bruno','Ele','Benja','Cami','Meitu','Ari'];
+
+const EMPANADAS = [
+  // ── Clásicas ────────────────────────────────────────────────
+  {id:'carne_cuchillo',   name:'Carne a Cuchillo',         cat:'Clásicas', emoji:'🥩'},
+  {id:'carne',            name:'Carne',                    cat:'Clásicas', emoji:'🥩'},
+  {id:'carne_picante',    name:'Carne Picante',            cat:'Clásicas', emoji:'🌶️'},
+  {id:'pollo',            name:'Pollo',                    cat:'Clásicas', emoji:'🍗'},
+  {id:'jamon_queso',      name:'Jamón y Queso',            cat:'Clásicas', emoji:'🧀'},
+  {id:'queso_cebolla',    name:'Queso y Cebolla',          cat:'Clásicas', emoji:'🧅'},
+  {id:'chorizo',          name:'Chorizo',                  cat:'Clásicas', emoji:'🌭'},
+  {id:'acelga',           name:'Acelga',                   cat:'Clásicas', emoji:'🥬'},
+  {id:'jamon_anana',      name:'Jamón y Ananá',            cat:'Clásicas', emoji:'🍍'},
+  {id:'humita',           name:'Humita',                   cat:'Clásicas', emoji:'🌽'},
+  // ── Especiales ──────────────────────────────────────────────
+  {id:'gourmet',          name:'Gourmet',                  cat:'Especiales', emoji:'⭐'},
+  {id:'caprese',          name:'Caprese',                  cat:'Especiales', emoji:'🍅'},
+  {id:'mediterranea',     name:'Mediterránea',             cat:'Especiales', emoji:'🫒'},
+  {id:'roquefort',        name:'Roquefort',                cat:'Especiales', emoji:'🧀'},
+  {id:'roquefort_jamon',  name:'Roquefort con Jamón',      cat:'Especiales', emoji:'🧀'},
+  {id:'prosciutto',       name:'Prosciutto',               cat:'Especiales', emoji:'🥓'},
+  {id:'prosciutto_jamon', name:'Prosciutto con Jamón',     cat:'Especiales', emoji:'🥓'},
+  {id:'jamon_palmitos',   name:'Jamón y Palmitos',         cat:'Especiales', emoji:'🌴'},
+  {id:'crema_verdeo',     name:'Crema de Verdeo',          cat:'Especiales', emoji:'🌿'},
+  {id:'dijon',            name:'Dijon',                    cat:'Especiales', emoji:'🟡'},
+  {id:'pizzita',          name:'Pizzita',                  cat:'Especiales', emoji:'🍕'},
+  {id:'calabresa',        name:'Calabresa',                cat:'Especiales', emoji:'🌶️'},
+  {id:'afrodisiaca',      name:'Afrodisiaca',              cat:'Especiales', emoji:'❤️'},
+  {id:'panceta_ciruela',  name:'Panceta y Ciruela',        cat:'Especiales', emoji:'🍑'},
+  {id:'cereza_glaseada',  name:'Cereza Glaseada',          cat:'Especiales', emoji:'🍒'},
+  {id:'cuatro_quesos',    name:'Cuatro Quesos',            cat:'Especiales', emoji:'🧀'},
+  {id:'champignon',       name:'Champignon',               cat:'Especiales', emoji:'🍄'},
+  {id:'del_bosque',       name:'Del Bosque',               cat:'Especiales', emoji:'🌲'},
+  {id:'crema_esparragos', name:'Crema de Espárragos',      cat:'Especiales', emoji:'🥦'},
+  {id:'pollo_champignon', name:'Pollo al Champignon',      cat:'Especiales', emoji:'🍗'},
+  // ── Pescados / Otros ────────────────────────────────────────
+  {id:'atun',             name:'Atún',                     cat:'Otros', emoji:'🐟'},
+  {id:'atun_roquefort',   name:'Atún al Roquefort',        cat:'Otros', emoji:'🐟'},
+  {id:'panceta_verdeo',   name:'Panceta al Verdeo',        cat:'Otros', emoji:'🥓'},
+  {id:'pizzita_anchoas',  name:'Pizzita con Anchoas',      cat:'Otros', emoji:'🍕'},
+  {id:'de_la_huerta',     name:'De la Huerta',             cat:'Otros', emoji:'🥗'},
+];
+
+const CAT_COLORS = {
+  'Clásicas':   {bg:'#3d1f00', accent:'#f59e0b', text:'#fbbf24'},
+  'Especiales': {bg:'#0f1e3a', accent:'#75ACDF', text:'#93c5fd'},
+  'Otros':      {bg:'#1a2a1a', accent:'#4ade80', text:'#86efac'},
+};
+
+// ═══════════════════════════════════════════════════════════════
+// STORAGE
+// ═══════════════════════════════════════════════════════════════
+function loadLocal() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch(e) { return {}; }
+}
+function saveLocal(data) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════════════════════
+// API (JSONP)
+// ═══════════════════════════════════════════════════════════════
+function getBackendUrl() {
+  const s = loadLocal().backendUrl;
+  return (s && s.includes('script.google.com')) ? s : BACKEND;
+}
+
+function api(params) {
+  const url = getBackendUrl();
+  if (!url || !url.includes('script.google.com')) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const cb = 'cb_' + Math.random().toString(36).slice(2);
+    const qs = Object.entries({...params, callback: cb})
+      .map(([k,v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v??'')}`).join('&');
+    const s = document.createElement('script');
+    const t = setTimeout(() => { delete window[cb]; s.remove(); resolve(null); }, 15000);
+    window[cb] = (d) => { clearTimeout(t); delete window[cb]; s.remove(); resolve(d); };
+    s.onerror = () => { clearTimeout(t); delete window[cb]; s.remove(); resolve(null); };
+    s.src = `${url}?${qs}`;
+    document.head.appendChild(s);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DATE HELPERS
+// ═══════════════════════════════════════════════════════════════
+function todayStr() {
+  const n = new Date();
+  return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;
+}
+function fmtDate(d) {
+  if (!d) return '';
+  const [y,m,day] = String(d).slice(0,10).split('-');
+  const months = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  return `${parseInt(day)} ${months[parseInt(m)-1]} ${y}`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MAIN APP
+// ═══════════════════════════════════════════════════════════════
+const { useState, useEffect, useRef, useCallback } = React;
+
+function App() {
+  const [screen,    setScreen]    = useState('home');
+  const [order,     setOrder]     = useState(null);   // {id,code,date,created_by,participants:[]}
+  const [items,     setItems]     = useState([]);      // [{id,order_id,flavor,qty,assignments:{}}]
+  const [myName,    setMyName]    = useState('');
+  const [backendUrl,setBackendUrl]= useState('');
+  const [syncing,   setSyncing]   = useState(false);
+  const [syncOk,    setSyncOk]    = useState(null);   // null | true | false
+  const pullingRef  = useRef(false);
+  const lastPullRef = useRef(0);
+
+  // restore from localStorage on boot
+  useEffect(() => {
+    const s = loadLocal();
+    if (s.backendUrl) setBackendUrl(s.backendUrl);
+    if (s.myName)     setMyName(s.myName);
+    if (s.order && s.items) {
+      setOrder(s.order);
+      setItems(s.items);
+      setScreen('order');
+    }
+  }, []);
+
+  // persist to localStorage whenever order/items change
+  useEffect(() => {
+    const s = loadLocal();
+    saveLocal({...s, order: order||null, items: items||[], myName, backendUrl});
+  }, [order, items, myName, backendUrl]);
+
+  // pull from backend
+  const doPull = useCallback(async (force=false) => {
+    if (!order || !getBackendUrl() || pullingRef.current) return;
+    const now = Date.now();
+    if (!force && now - lastPullRef.current < 30000) return;
+    pullingRef.current = true;
+    lastPullRef.current = now;
+    setSyncing(true);
+    try {
+      const res = await api({ action: 'get_order', id: order.id });
+      if (res?.ok) {
+        setOrder(o => ({ ...o, ...res.order, participants: (res.order.participants||'').split(',').filter(Boolean) }));
+        setItems(res.items.map(parseItem));
+        setSyncOk(true);
+      } else { setSyncOk(false); }
+    } catch(e) { setSyncOk(false); }
+    setSyncing(false);
+    setTimeout(() => { pullingRef.current = false; }, 500);
+  }, [order]);
+
+  // visibility-change pull
+  useEffect(() => {
+    if (screen !== 'order') return;
+    doPull(true);
+    function onVis() { if (document.visibilityState==='visible') doPull(false); }
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [screen, doPull]);
+
+  // push a single item change
+  async function pushItem(item) {
+    if (!getBackendUrl()) return;
+    await api({
+      action: 'save_item',
+      id: item.id,
+      order_id: item.order_id,
+      flavor: item.flavor,
+      qty: item.qty,
+      assignments: JSON.stringify(item.assignments||{})
+    });
+    setSyncOk(true);
+  }
+
+  function parseItem(raw) {
+    let assignments = {};
+    try { assignments = JSON.parse(raw.assignments || '{}'); } catch(e) {}
+    return { ...raw, qty: parseInt(raw.qty)||0, assignments };
+  }
+
+  // ── item manipulation ─────────────────────────────────────
+  function setQty(flavorId, delta) {
+    setItems(prev => {
+      const existing = prev.find(x => x.flavor === flavorId);
+      const newQty   = Math.max(0, (existing?.qty||0) + delta);
+      let updated;
+      if (!existing) {
+        if (newQty === 0) return prev;
+        const item = { id: `item_${Date.now()}_${Math.random().toString(36).slice(2,6)}`, order_id: order.id, flavor: flavorId, qty: newQty, assignments: {} };
+        updated = [...prev, item];
+        pushItem(item);
+        return updated;
+      }
+      if (newQty === 0) {
+        updated = prev.filter(x => x.flavor !== flavorId);
+        if (getBackendUrl()) api({ action: 'delete_item', id: existing.id });
+        return updated;
+      }
+      const item = { ...existing, qty: newQty };
+      pushItem(item);
+      return prev.map(x => x.flavor === flavorId ? item : x);
+    });
+  }
+
+  function updateAssignments(flavorId, assignments) {
+    setItems(prev => {
+      const existing = prev.find(x => x.flavor === flavorId);
+      if (!existing) return prev;
+      const item = { ...existing, assignments };
+      pushItem(item);
+      return prev.map(x => x.flavor === flavorId ? item : x);
+    });
+  }
+
+  // ── start new order ───────────────────────────────────────
+  async function startOrder(participants, creator, templateItems=[]) {
+    const tempOrder = { id: `ord_local_${Date.now()}`, code: '----', date: todayStr(), created_by: creator, participants, status: 'active' };
+    const parsedItems = templateItems.map(i => ({ ...i, id: `item_${Date.now()}_${Math.random().toString(36).slice(2,6)}`, order_id: tempOrder.id, assignments: {} }));
+    setOrder(tempOrder);
+    setItems(parsedItems);
+    setMyName(creator);
+    setScreen('order');
+
+    if (getBackendUrl()) {
+      setSyncing(true);
+      const res = await api({ action: 'create_order', created_by: creator, participants: participants.join(',') });
+      if (res?.ok) {
+        const realOrder = { ...tempOrder, id: res.id, code: res.code, date: res.date };
+        setOrder(realOrder);
+        // push template items with real order id
+        for (const item of parsedItems) {
+          const realItem = { ...item, order_id: res.id };
+          await api({ action: 'save_item', ...realItem, assignments: JSON.stringify(realItem.assignments||{}) });
+        }
+        setItems(parsedItems.map(i => ({ ...i, order_id: res.id })));
+        setSyncOk(true);
+      } else { setSyncOk(false); }
+      setSyncing(false);
+    }
+  }
+
+  // ── join existing order ───────────────────────────────────
+  async function joinOrder(code, name) {
+    setSyncing(true);
+    const res = await api({ action: 'get_order', code: code.toUpperCase().trim() });
+    setSyncing(false);
+    if (!res?.ok) return { error: res?.error || 'No se encontró el pedido' };
+    const o = { ...res.order, participants: (res.order.participants||'').split(',').filter(Boolean) };
+    // add this person if not already in participants
+    if (!o.participants.includes(name)) {
+      o.participants.push(name);
+      await api({ action: 'update_order', id: o.id, participants: o.participants.join(',') });
+    }
+    setOrder(o);
+    setItems(res.items.map(parseItem));
+    setMyName(name);
+    setScreen('order');
+    return { ok: true };
+  }
+
+  // ── close order ───────────────────────────────────────────
+  async function closeOrder() {
+    if (order && getBackendUrl()) await api({ action: 'close_order', id: order.id });
+    setOrder(null);
+    setItems([]);
+    const s = loadLocal();
+    saveLocal({ ...s, order: null, items: [] });
+    setScreen('home');
+  }
+
+  // shared props for child screens
+  const ctx = { order, items, myName, setMyName, syncing, syncOk, backendUrl, setBackendUrl,
+                setQty, updateAssignments, startOrder, joinOrder, closeOrder, doPull,
+                setScreen, setOrder, setItems };
+
+  return (
+    <div style={{minHeight:'100dvh'}}>
+      {screen === 'home'     && <HomeScreen     {...ctx} />}
+      {screen === 'setup'    && <SetupScreen    {...ctx} />}
+      {screen === 'order'    && <OrderScreen    {...ctx} />}
+      {screen === 'join'     && <JoinScreen     {...ctx} />}
+      {screen === 'history'  && <HistoryScreen  {...ctx} />}
+      {screen === 'settings' && <SettingsScreen {...ctx} />}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// HOME SCREEN
+// ═══════════════════════════════════════════════════════════════
+function HomeScreen({ setScreen, backendUrl }) {
+  const hasBackend = backendUrl && backendUrl.includes('script.google.com');
+  return (
+    <div className="screen" style={{
+      background:'linear-gradient(160deg,#1a0a00 0%,#0d1f3a 100%)',
+      alignItems:'center', justifyContent:'center', padding:'32px 24px', gap:0
+    }}>
+      <div className="fade-in" style={{textAlign:'center',width:'100%',maxWidth:380}}>
+        {/* Logo */}
+        <div style={{fontSize:80,marginBottom:8,lineHeight:1}}>🫔</div>
+        <div className="title-font" style={{fontSize:52,letterSpacing:2,color:'#f59e0b',lineHeight:1,marginBottom:4}}>
+          EMPANADAS
+        </div>
+        <div style={{color:'#ffffff60',fontSize:13,marginBottom:48,letterSpacing:1}}>
+          LA BUENA COCINA
+        </div>
+
+        {/* Main action */}
+        <button className="btn btn-primary btn-full btn-xl" style={{marginBottom:16,fontSize:22,letterSpacing:1}}
+          onClick={() => setScreen('setup')}>
+          🫔 EMPEZAR PEDIDO
+        </button>
+
+        <button className="btn btn-ghost btn-full" style={{marginBottom:12,height:48}}
+          onClick={() => setScreen('join')}>
+          🔗 Unirse a un pedido
+        </button>
+
+        <button className="btn btn-ghost btn-full" style={{marginBottom:12,height:48}}
+          onClick={() => setScreen('history')}>
+          📋 Ver pedidos anteriores
+        </button>
+
+        {!hasBackend && (
+          <div style={{marginTop:24,padding:'12px 16px',background:'#ffffff0a',borderRadius:12,fontSize:12,color:'#ffffff50',textAlign:'center'}}>
+            ⚙️ Sin backend configurado — el pedido se guarda localmente.{' '}
+            <span style={{color:'#75ACDF',cursor:'pointer',textDecoration:'underline'}}
+              onClick={() => setScreen('settings')}>Configurar</span>
+          </div>
+        )}
+
+        {hasBackend && (
+          <button style={{marginTop:20,background:'none',color:'#ffffff30',fontSize:12,border:'none',cursor:'pointer'}}
+            onClick={() => setScreen('settings')}>⚙️ Configuración</button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SETUP SCREEN — pick participants + creator
+// ═══════════════════════════════════════════════════════════════
+function SetupScreen({ setScreen, startOrder, myName: savedName }) {
+  const [selected, setSelected] = useState(savedName ? [savedName] : []);
+  const [creator,  setCreator]  = useState(savedName || '');
+  const [extra,    setExtra]    = useState('');
+  const [people,   setPeople]   = useState([...DEFAULT_PEOPLE]);
+
+  function toggle(name) {
+    setSelected(s => s.includes(name) ? s.filter(x=>x!==name) : [...s, name]);
+    if (!creator) setCreator(name);
+  }
+
+  function addExtra() {
+    const n = extra.trim();
+    if (!n || people.includes(n)) { setExtra(''); return; }
+    setPeople(p => [...p, n]);
+    setSelected(s => [...s, n]);
+    if (!creator) setCreator(n);
+    setExtra('');
+  }
+
+  function removePerson(name) {
+    if (DEFAULT_PEOPLE.includes(name)) return; // can't remove defaults
+    setPeople(p => p.filter(x=>x!==name));
+    setSelected(s => s.filter(x=>x!==name));
+    if (creator === name) setCreator('');
+  }
+
+  const canStart = selected.length > 0 && creator;
+
+  return (
+    <div className="screen fade-in" style={{background:'#1a0a00'}}>
+      {/* Header */}
+      <div style={{padding:'20px 20px 0',display:'flex',alignItems:'center',gap:12}}>
+        <button className="btn btn-ghost" style={{width:40,height:40,padding:0,borderRadius:10,fontSize:18}}
+          onClick={() => setScreen('home')}>←</button>
+        <div>
+          <div className="title-font" style={{fontSize:26,color:'#f59e0b',letterSpacing:1}}>NUEVO PEDIDO</div>
+          <div style={{color:'#ffffff50',fontSize:12}}>¿Quiénes comen hoy?</div>
+        </div>
+      </div>
+
+      <div style={{flex:1,overflow:'auto',padding:'16px 16px 120px'}}>
+        {/* People grid */}
+        <div style={{display:'flex',flexWrap:'wrap',gap:8,marginBottom:20}}>
+          {people.map(name => {
+            const sel = selected.includes(name);
+            const isCreator = creator === name;
+            return (
+              <div key={name} style={{position:'relative'}}>
+                <button
+                  style={{
+                    padding:'10px 16px',borderRadius:99,fontSize:14,fontWeight:600,
+                    background: sel ? '#75ACDF' : '#ffffff12',
+                    color: sel ? '#fff' : '#ffffff70',
+                    border: isCreator ? '2px solid #f59e0b' : '2px solid transparent',
+                    display:'flex',alignItems:'center',gap:6,transition:'all .15s'
+                  }}
+                  onClick={() => toggle(name)}
+                  onLongPress={() => removePerson(name)}
+                >
+                  {isCreator && <span style={{fontSize:12}}>⭐</span>}
+                  {name}
+                </button>
+                {sel && !DEFAULT_PEOPLE.includes(name) && (
+                  <button
+                    style={{position:'absolute',top:-6,right:-6,width:18,height:18,borderRadius:'50%',
+                      background:'#c0392b',color:'#fff',fontSize:10,display:'flex',alignItems:'center',justifyContent:'center'}}
+                    onClick={(e) => { e.stopPropagation(); removePerson(name); }}>×</button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Add person */}
+        <div style={{display:'flex',gap:8,marginBottom:24}}>
+          <input
+            value={extra}
+            onChange={e => setExtra(e.target.value)}
+            onKeyDown={e => e.key==='Enter' && addExtra()}
+            placeholder="Agregar persona..."
+            style={{flex:1,background:'#ffffff0d',border:'1px solid #ffffff15',borderRadius:12,padding:'10px 14px',color:'#fff',fontSize:14}}
+          />
+          <button className="btn btn-ghost" style={{width:48,height:44,padding:0,borderRadius:12,fontSize:20}}
+            onClick={addExtra}>+</button>
+        </div>
+
+        {/* Who's ordering (the "creator") */}
+        {selected.length > 0 && (
+          <div style={{marginBottom:20}}>
+            <div style={{color:'#ffffff60',fontSize:12,marginBottom:10,fontWeight:600,letterSpacing:.5}}>
+              ¿VOS QUÉ SOS?
+            </div>
+            <div style={{display:'flex',flexWrap:'wrap',gap:8}}>
+              {selected.map(name => (
+                <button key={name}
+                  style={{
+                    padding:'8px 14px',borderRadius:99,fontSize:13,fontWeight:600,
+                    background: creator===name ? '#f59e0b' : '#ffffff10',
+                    color: creator===name ? '#1a0a00' : '#ffffff80',
+                    border:'none',transition:'all .15s'
+                  }}
+                  onClick={() => setCreator(name)}>
+                  {creator===name ? '⭐ ' : ''}{name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Summary */}
+        {selected.length > 0 && (
+          <div style={{background:'#ffffff08',borderRadius:12,padding:'12px 16px',fontSize:13,color:'#ffffff70'}}>
+            Comemos: <span style={{color:'#fff',fontWeight:600}}>{selected.join(', ')}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Bottom CTA */}
+      <div style={{position:'fixed',bottom:0,left:0,right:0,padding:'16px',background:'linear-gradient(to top,#1a0a00 80%,transparent)'}}>
+        <button
+          className="btn btn-primary btn-full btn-xl"
+          disabled={!canStart}
+          style={{opacity: canStart ? 1 : .4, fontSize:18, letterSpacing:.5}}
+          onClick={() => startOrder(selected, creator)}>
+          🫔 ¡Empezar a pedir!
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ORDER SCREEN
+// ═══════════════════════════════════════════════════════════════
+function OrderScreen({ order, items, myName, setQty, updateAssignments, closeOrder, doPull, syncing, syncOk, setScreen }) {
+  const [showSummary,  setShowSummary]  = useState(false);
+  const [assignModal,  setAssignModal]  = useState(null); // flavorId
+  const [filter,       setFilter]       = useState('Todas');
+  const [search,       setSearch]       = useState('');
+  const [popFlavor,    setPopFlavor]    = useState(null);
+  const [showClose,    setShowClose]    = useState(false);
+
+  const totalEmpanadas = items.reduce((s,i) => s + (i.qty||0), 0);
+  const categories = ['Todas', 'Clásicas', 'Especiales', 'Otros'];
+
+  const visible = EMPANADAS.filter(e => {
+    const matchCat = filter === 'Todas' || e.cat === filter;
+    const matchSearch = !search || e.name.toLowerCase().includes(search.toLowerCase());
+    return matchCat && matchSearch;
+  });
+
+  function handleQtyChange(flavorId, delta) {
+    setQty(flavorId, delta);
+    setPopFlavor(flavorId);
+    setTimeout(() => setPopFlavor(null), 200);
+  }
+
+  function copyCode() {
+    if (order?.code && order.code !== '----') {
+      navigator.clipboard?.writeText(order.code).catch(()=>{});
+    }
+  }
+
+  const assignFlavor = assignModal ? EMPANADAS.find(e => e.id === assignModal) : null;
+  const assignItem   = assignModal ? items.find(i => i.flavor === assignModal) : null;
+
+  return (
+    <div className="screen" style={{background:'#1a0a00'}}>
+      {/* Header */}
+      <div style={{background:'#0d0600',padding:'12px 16px',borderBottom:'1px solid #ffffff10'}}>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:8}}>
+          <div>
+            <div className="title-font" style={{fontSize:22,color:'#f59e0b',letterSpacing:1}}>
+              PEDIDO 🫔
+            </div>
+            <div style={{color:'#ffffff40',fontSize:11}}>
+              {order?.date ? fmtDate(order.date) : 'Hoy'} · Pidiendo: {myName}
+            </div>
+          </div>
+          <div style={{display:'flex',alignItems:'center',gap:8}}>
+            {/* Sync indicator */}
+            <div style={{width:8,height:8,borderRadius:'50%',background: syncOk===false?'#ef4444': syncing?'#f59e0b':'#4ade80'}} />
+            {/* Code badge */}
+            {order?.code && order.code!=='----' && (
+              <button onClick={copyCode} style={{
+                background:'#ffffff12',border:'1px solid #ffffff20',borderRadius:8,
+                padding:'4px 10px',color:'#fff',fontSize:13,fontWeight:700,letterSpacing:1,cursor:'pointer'
+              }}>
+                {order.code} <span style={{fontSize:10,opacity:.5}}>📋</span>
+              </button>
+            )}
+            {/* Refresh */}
+            <button className="btn btn-ghost" style={{width:38,height:38,padding:0,borderRadius:10,fontSize:16}}
+              onClick={() => doPull(true)}>⟳</button>
+            {/* Close/exit */}
+            <button className="btn" style={{width:38,height:38,padding:0,borderRadius:10,fontSize:16,background:'#c0392b22',color:'#c0392b'}}
+              onClick={() => setShowClose(true)}>✕</button>
+          </div>
+        </div>
+
+        {/* Participants */}
+        <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+          {(order?.participants||[]).map(name => (
+            <span key={name} style={{
+              fontSize:11,fontWeight:600,padding:'3px 8px',borderRadius:99,
+              background: name===myName ? '#75ACDF22' : '#ffffff0a',
+              border: name===myName ? '1px solid #75ACDF60' : '1px solid #ffffff10',
+              color: name===myName ? '#75ACDF' : '#ffffff50'
+            }}>{name}{name===myName?' (vos)':''}</span>
+          ))}
+        </div>
+      </div>
+
+      {/* Search + Filter */}
+      <div style={{padding:'10px 12px',background:'#0d0600',borderBottom:'1px solid #ffffff08'}}>
+        <div style={{display:'flex',gap:8,marginBottom:8}}>
+          <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="🔍 Buscar..."
+            style={{flex:1,background:'#ffffff0d',border:'1px solid #ffffff10',borderRadius:10,padding:'8px 12px',color:'#fff',fontSize:13}}/>
+          {search && <button className="btn btn-ghost" style={{width:38,height:38,padding:0,borderRadius:10}}
+            onClick={()=>setSearch('')}>✕</button>}
+        </div>
+        <div style={{display:'flex',gap:6,overflowX:'auto',paddingBottom:2}}>
+          {categories.map(cat => (
+            <button key={cat}
+              style={{
+                flexShrink:0,padding:'5px 14px',borderRadius:99,fontSize:12,fontWeight:600,
+                background: filter===cat ? '#f59e0b' : '#ffffff10',
+                color: filter===cat ? '#1a0a00' : '#ffffff70',
+                border:'none',transition:'all .15s'
+              }}
+              onClick={() => setFilter(cat)}>{cat}</button>
+          ))}
+        </div>
+      </div>
+
+      {/* Empanada grid */}
+      <div style={{flex:1,overflow:'auto',padding:'12px',paddingBottom:100}}>
+        {/* Group by category */}
+        {(filter==='Todas' ? ['Clásicas','Especiales','Otros'] : [filter]).map(cat => {
+          const catItems = visible.filter(e => e.cat===cat);
+          if (!catItems.length) return null;
+          const col = CAT_COLORS[cat];
+          return (
+            <div key={cat} style={{marginBottom:20}}>
+              {filter==='Todas' && (
+                <div style={{
+                  fontSize:11,fontWeight:700,letterSpacing:1,color:col.text,
+                  marginBottom:8,paddingLeft:4,textTransform:'uppercase',display:'flex',alignItems:'center',gap:6
+                }}>
+                  <div style={{width:16,height:2,background:col.accent,borderRadius:1}}/>
+                  {cat}
+                </div>
+              )}
+              <div style={{display:'grid',gridTemplateColumns:'repeat(2,1fr)',gap:8}}>
+                {catItems.map(emp => {
+                  const item = items.find(i => i.flavor===emp.id);
+                  const qty  = item?.qty || 0;
+                  const hasAssign = item && Object.keys(item.assignments||{}).length > 0;
+                  const isPop = popFlavor === emp.id;
+                  return (
+                    <div key={emp.id} className={isPop?'popping':''} style={{
+                      background: qty>0 ? col.bg : '#ffffff07',
+                      border: `1px solid ${qty>0 ? col.accent+'40' : '#ffffff08'}`,
+                      borderRadius:14,padding:'12px',
+                      transition:'background .2s,border .2s'
+                    }}>
+                      <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',marginBottom:8}}>
+                        <div style={{flex:1}}>
+                          <div style={{fontSize:22,marginBottom:2}}>{emp.emoji}</div>
+                          <div style={{fontSize:13,fontWeight:600,color:qty>0?'#fff':'#ffffff80',lineHeight:1.2}}>
+                            {emp.name}
+                          </div>
+                        </div>
+                        {qty>0 && (
+                          <button
+                            onClick={() => setAssignModal(emp.id)}
+                            style={{
+                              background: hasAssign?col.accent+'30':'#ffffff10',
+                              border:`1px solid ${hasAssign?col.accent+'50':'transparent'}`,
+                              borderRadius:6,width:28,height:28,fontSize:12,color:hasAssign?col.text:'#ffffff40',
+                              display:'flex',alignItems:'center',justifyContent:'center',marginLeft:4
+                            }}>
+                            👤
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Counter */}
+                      <div style={{display:'flex',alignItems:'center',gap:0}}>
+                        <button
+                          onClick={() => handleQtyChange(emp.id, -1)}
+                          style={{
+                            width:36,height:36,borderRadius:10,
+                            background:qty>0?col.accent+'30':'#ffffff08',
+                            color:qty>0?col.text:'#ffffff30',fontSize:20,fontWeight:300,
+                            display:'flex',alignItems:'center',justifyContent:'center'
+                          }}>−</button>
+                        <div style={{
+                          flex:1,textAlign:'center',fontSize:qty>0?26:18,fontWeight:700,
+                          color:qty>0?col.text:'#ffffff20',fontFamily:qty>0?'Bebas Neue,cursive':'inherit',
+                          letterSpacing:qty>0?2:0
+                        }}>
+                          {qty>0?qty:'·'}
+                        </div>
+                        <button
+                          onClick={() => handleQtyChange(emp.id, 1)}
+                          style={{
+                            width:36,height:36,borderRadius:10,
+                            background:col.accent+'40',
+                            color:'#fff',fontSize:20,fontWeight:300,
+                            display:'flex',alignItems:'center',justifyContent:'center'
+                          }}>+</button>
+                      </div>
+
+                      {/* Assignment summary */}
+                      {hasAssign && (
+                        <div style={{marginTop:6,fontSize:10,color:col.text,opacity:.7,lineHeight:1.4}}>
+                          {Object.entries(item.assignments).filter(([,v])=>v>0).map(([k,v])=>`${k}:${v}`).join(' · ')}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Bottom sticky bar */}
+      <div style={{
+        position:'fixed',bottom:0,left:0,right:0,
+        background:'linear-gradient(to top,#0d0600 60%,transparent)',
+        padding:'12px 16px 20px'
+      }}>
+        <button
+          className="btn btn-full btn-xl"
+          style={{background:totalEmpanadas>0?'#f59e0b':'#ffffff15',color:totalEmpanadas>0?'#1a0a00':'#ffffff40',fontSize:17}}
+          onClick={() => totalEmpanadas>0 && setShowSummary(true)}>
+          {totalEmpanadas>0
+            ? `🫔 Ver pedido — ${totalEmpanadas} empanada${totalEmpanadas!==1?'s':''}`
+            : '🫔 Aún no pediste nada'}
+        </button>
+      </div>
+
+      {/* Summary sheet */}
+      {showSummary && (
+        <SummarySheet items={items} order={order} onClose={()=>setShowSummary(false)} closeOrder={closeOrder}/>
+      )}
+
+      {/* Assignment modal */}
+      {assignModal && assignFlavor && (
+        <AssignModal
+          flavor={assignFlavor}
+          item={assignItem}
+          participants={order?.participants||[]}
+          onUpdate={(a) => { updateAssignments(assignModal, a); setAssignModal(null); }}
+          onClose={() => setAssignModal(null)}
+        />
+      )}
+
+      {/* Close confirm */}
+      {showClose && (
+        <div className="overlay" onClick={() => setShowClose(false)}>
+          <div className="sheet slide-up" onClick={e=>e.stopPropagation()} style={{padding:24}}>
+            <div className="sheet-handle"/>
+            <div style={{fontSize:18,fontWeight:700,marginBottom:8}}>¿Cerrar el pedido?</div>
+            <div style={{color:'#ffffff60',fontSize:14,marginBottom:20}}>
+              Podés encontrarlo después en el historial.
+            </div>
+            <button className="btn btn-danger btn-full" style={{marginBottom:10}} onClick={closeOrder}>
+              Sí, cerrar pedido
+            </button>
+            <button className="btn btn-ghost btn-full" onClick={() => setShowClose(false)}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SUMMARY SHEET
+// ═══════════════════════════════════════════════════════════════
+function SummarySheet({ items, order, onClose, closeOrder }) {
+  const ordered = items.filter(i=>i.qty>0).sort((a,b)=>b.qty-a.qty);
+  const total   = ordered.reduce((s,i)=>s+i.qty,0);
+  const byPerson = {};
+  (order?.participants||[]).forEach(p=>{ byPerson[p]=0; });
+  ordered.forEach(item => {
+    const aTotal = Object.values(item.assignments||{}).reduce((s,v)=>s+(parseInt(v)||0),0);
+    const unassigned = item.qty - aTotal;
+    Object.entries(item.assignments||{}).forEach(([name,qty]) => {
+      if (!byPerson[name]) byPerson[name]=0;
+      byPerson[name] += parseInt(qty)||0;
+    });
+    if (unassigned > 0 && order?.participants?.length) {
+      // distribute unassigned evenly (informational only)
+    }
+  });
+
+  function shareSummary() {
+    const lines = [`🫔 Pedido Empanadas — ${fmtDate(order?.date)}`,
+      order?.code && order.code!=='----' ? `Código: ${order.code}` : '',
+      '',
+      ...ordered.map(i => {
+        const e = EMPANADAS.find(x=>x.id===i.flavor);
+        return `• ${e?.name||i.flavor}: ${i.qty}`;
+      }),
+      '',
+      `TOTAL: ${total} empanadas`
+    ].filter(l=>l!==undefined).join('\n');
+    navigator.share?.({ text: lines }).catch(()=>{
+      navigator.clipboard?.writeText(lines);
+    });
+  }
+
+  return (
+    <div className="overlay slide-up" onClick={onClose}>
+      <div className="sheet" onClick={e=>e.stopPropagation()} style={{maxHeight:'85dvh'}}>
+        <div className="sheet-handle"/>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:16}}>
+          <div>
+            <div className="title-font" style={{fontSize:24,color:'#f59e0b',letterSpacing:1}}>
+              EL PEDIDO
+            </div>
+            <div style={{color:'#ffffff50',fontSize:12}}>{total} empanada{total!==1?'s':''} en total</div>
+          </div>
+          <button className="btn btn-ghost" style={{width:36,height:36,padding:0,borderRadius:10}}
+            onClick={onClose}>✕</button>
+        </div>
+
+        {ordered.length === 0 && (
+          <div style={{textAlign:'center',color:'#ffffff40',padding:'40px 0',fontSize:14}}>
+            No hay nada pedido todavía 😅
+          </div>
+        )}
+
+        {/* Item list */}
+        <div style={{marginBottom:16}}>
+          {ordered.map(item => {
+            const emp = EMPANADAS.find(e=>e.id===item.flavor);
+            const col = CAT_COLORS[emp?.cat||'Clásicas'];
+            const assigns = Object.entries(item.assignments||{}).filter(([,v])=>parseInt(v)>0);
+            return (
+              <div key={item.id} style={{
+                display:'flex',alignItems:'center',padding:'10px 0',
+                borderBottom:'1px solid #ffffff08'
+              }}>
+                <span style={{fontSize:18,marginRight:10}}>{emp?.emoji||'🫔'}</span>
+                <div style={{flex:1}}>
+                  <div style={{fontSize:14,fontWeight:600,color:'#fff'}}>{emp?.name||item.flavor}</div>
+                  {assigns.length>0 && (
+                    <div style={{fontSize:11,color:col.text,opacity:.7,marginTop:2}}>
+                      {assigns.map(([k,v])=>`${k}: ${v}`).join(' · ')}
+                    </div>
+                  )}
+                </div>
+                <div className="title-font" style={{fontSize:28,color:col.text,letterSpacing:1}}>{item.qty}</div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Per-person summary */}
+        {Object.entries(byPerson).some(([,v])=>v>0) && (
+          <div style={{background:'#ffffff08',borderRadius:12,padding:'12px',marginBottom:16}}>
+            <div style={{fontSize:11,fontWeight:700,color:'#ffffff50',letterSpacing:.5,marginBottom:8}}>
+              POR PERSONA (asignadas)
+            </div>
+            {Object.entries(byPerson).filter(([,v])=>v>0).map(([name,qty]) => (
+              <div key={name} style={{display:'flex',justifyContent:'space-between',
+                fontSize:13,padding:'3px 0',borderBottom:'1px solid #ffffff08'}}>
+                <span style={{color:'#ffffff80'}}>{name}</span>
+                <span style={{fontWeight:700,color:'#fff'}}>{qty} 🫔</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Actions */}
+        <button className="btn btn-ghost btn-full" style={{marginBottom:10}} onClick={shareSummary}>
+          📤 Compartir pedido
+        </button>
+        <button className="btn btn-danger btn-full" onClick={closeOrder}>
+          ✅ Cerrar pedido
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ASSIGN MODAL
+// ═══════════════════════════════════════════════════════════════
+function AssignModal({ flavor, item, participants, onUpdate, onClose }) {
+  const [assigns, setAssigns] = useState({ ...(item?.assignments||{}) });
+  const totalQty    = item?.qty || 0;
+  const totalAssigned = Object.values(assigns).reduce((s,v)=>s+(parseInt(v)||0),0);
+  const remaining   = totalQty - totalAssigned;
+
+  function change(name, delta) {
+    setAssigns(prev => {
+      const cur = parseInt(prev[name])||0;
+      const next = Math.max(0, Math.min(cur+delta, cur+remaining+delta>=0 ? totalQty : cur));
+      if (next === 0) { const copy={...prev}; delete copy[name]; return copy; }
+      return { ...prev, [name]: next };
+    });
+  }
+
+  const col = CAT_COLORS[flavor.cat];
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="sheet slide-up" onClick={e=>e.stopPropagation()}>
+        <div className="sheet-handle"/>
+        <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:16}}>
+          <span style={{fontSize:28}}>{flavor.emoji}</span>
+          <div>
+            <div style={{fontWeight:700,fontSize:16,color:'#fff'}}>{flavor.name}</div>
+            <div style={{fontSize:12,color:col.text}}>
+              {totalQty} en total · {remaining > 0 ? `${remaining} sin asignar` : '✅ Todo asignado'}
+            </div>
+          </div>
+        </div>
+
+        {participants.map(name => {
+          const qty = parseInt(assigns[name])||0;
+          return (
+            <div key={name} style={{display:'flex',alignItems:'center',padding:'8px 0',borderBottom:'1px solid #ffffff08'}}>
+              <span style={{flex:1,fontSize:14,fontWeight:600,color:'#fff'}}>{name}</span>
+              <div style={{display:'flex',alignItems:'center',gap:12}}>
+                <button onClick={()=>change(name,-1)}
+                  style={{width:34,height:34,borderRadius:10,background:qty>0?col.accent+'30':'#ffffff08',
+                    color:qty>0?col.text:'#ffffff20',fontSize:18}}>−</button>
+                <div style={{width:24,textAlign:'center',fontSize:18,fontWeight:700,
+                  color:qty>0?col.text:'#ffffff20',fontFamily:qty>0?'Bebas Neue,cursive':'inherit'}}>
+                  {qty||'·'}
+                </div>
+                <button onClick={()=>change(name,1)}
+                  disabled={remaining<=0&&qty===0}
+                  style={{width:34,height:34,borderRadius:10,
+                    background:remaining>0||qty>0?col.accent+'40':'#ffffff05',
+                    color:remaining>0||qty>0?'#fff':'#ffffff15',fontSize:18}}>+</button>
+              </div>
+            </div>
+          );
+        })}
+
+        <div style={{display:'flex',gap:8,marginTop:16}}>
+          <button className="btn btn-ghost" style={{flex:1,height:48}} onClick={onClose}>
+            Cancelar
+          </button>
+          <button className="btn btn-primary" style={{flex:2,height:48}} onClick={()=>onUpdate(assigns)}>
+            Guardar
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// JOIN SCREEN
+// ═══════════════════════════════════════════════════════════════
+function JoinScreen({ setScreen, joinOrder }) {
+  const [code,  setCode]  = useState('');
+  const [name,  setName]  = useState('');
+  const [extra, setExtra] = useState('');
+  const [error, setError] = useState('');
+  const [busy,  setBusy]  = useState(false);
+  const [people, setPeople] = useState([...DEFAULT_PEOPLE]);
+
+  function addPerson() {
+    const n = extra.trim();
+    if (!n || people.includes(n)) { setExtra(''); return; }
+    setPeople(p=>[...p,n]);
+    setName(n);
+    setExtra('');
+  }
+
+  async function doJoin() {
+    if (!code.trim() || !name) return;
+    if (!getBackendUrl()) { setError('Configurá el backend para poder unirte.'); return; }
+    setBusy(true); setError('');
+    const res = await joinOrder(code, name);
+    setBusy(false);
+    if (res?.error) setError(res.error);
+  }
+
+  return (
+    <div className="screen fade-in" style={{background:'#1a0a00',padding:'20px 20px'}}>
+      <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:32}}>
+        <button className="btn btn-ghost" style={{width:40,height:40,padding:0,borderRadius:10,fontSize:18}}
+          onClick={() => setScreen('home')}>←</button>
+        <div>
+          <div className="title-font" style={{fontSize:26,color:'#f59e0b',letterSpacing:1}}>UNIRSE AL PEDIDO</div>
+          <div style={{color:'#ffffff50',fontSize:12}}>Ingresá el código que te mandaron</div>
+        </div>
+      </div>
+
+      {/* Code input */}
+      <div style={{marginBottom:24}}>
+        <div style={{color:'#ffffff60',fontSize:12,fontWeight:600,letterSpacing:.5,marginBottom:8}}>
+          CÓDIGO DEL PEDIDO
+        </div>
+        <input
+          value={code}
+          onChange={e=>setCode(e.target.value.toUpperCase().slice(0,4))}
+          placeholder="Ej: MATY"
+          maxLength={4}
+          style={{
+            width:'100%',background:'#ffffff0d',border:'1px solid #ffffff20',
+            borderRadius:14,padding:'16px',color:'#fff',fontSize:32,fontWeight:700,
+            letterSpacing:8,textAlign:'center',textTransform:'uppercase'
+          }}
+        />
+      </div>
+
+      {/* Name selection */}
+      <div style={{marginBottom:24}}>
+        <div style={{color:'#ffffff60',fontSize:12,fontWeight:600,letterSpacing:.5,marginBottom:10}}>
+          ¿VOS QUIÉN SOS?
+        </div>
+        <div style={{display:'flex',flexWrap:'wrap',gap:8,marginBottom:10}}>
+          {people.map(n => (
+            <button key={n}
+              style={{
+                padding:'8px 14px',borderRadius:99,fontSize:13,fontWeight:600,
+                background:name===n?'#75ACDF':'#ffffff10',
+                color:name===n?'#fff':'#ffffff70',border:'none',transition:'all .15s'
+              }}
+              onClick={()=>setName(n)}>{n}</button>
+          ))}
+        </div>
+        <div style={{display:'flex',gap:8}}>
+          <input value={extra} onChange={e=>setExtra(e.target.value)} onKeyDown={e=>e.key==='Enter'&&addPerson()}
+            placeholder="Mi nombre no está..."
+            style={{flex:1,background:'#ffffff0d',border:'1px solid #ffffff10',borderRadius:10,
+              padding:'10px 12px',color:'#fff',fontSize:13}}/>
+          <button className="btn btn-ghost" style={{width:44,height:42,padding:0,borderRadius:10,fontSize:20}}
+            onClick={addPerson}>+</button>
+        </div>
+      </div>
+
+      {error && (
+        <div style={{background:'#c0392b22',border:'1px solid #c0392b40',borderRadius:10,padding:'10px 14px',
+          color:'#ff8a80',fontSize:13,marginBottom:16}}>{error}</div>
+      )}
+
+      <button
+        className="btn btn-primary btn-full btn-xl"
+        disabled={!code.trim()||!name||busy}
+        style={{opacity:(!code.trim()||!name||busy)?0.4:1,fontSize:17}}
+        onClick={doJoin}>
+        {busy ? '⟳ Buscando pedido...' : '🫔 Unirme al pedido'}
+      </button>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// HISTORY SCREEN
+// ═══════════════════════════════════════════════════════════════
+function HistoryScreen({ setScreen, startOrder, myName, setOrder, setItems, setScreen: _set }) {
+  const [history, setHistory] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error,   setError]   = useState('');
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  async function load() {
+    setLoading(true); setError('');
+    if (!getBackendUrl()) { setError('Configurá el backend para ver el historial.'); setLoading(false); return; }
+    const res = await api({ action: 'get_history' });
+    setLoading(false);
+    if (res?.ok) setHistory(res.history || []);
+    else setError('No se pudo cargar el historial.');
+  }
+
+  function repeatOrder(entry) {
+    const participants = (entry.order.participants||'').split(',').filter(Boolean);
+    const creator = myName || participants[0] || 'Anónimo';
+    const templateItems = (entry.items||[]).map(i => ({ ...i }));
+    startOrder(participants, creator, templateItems);
+  }
+
+  function viewOrder(entry) {
+    const o = { ...entry.order, participants: (entry.order.participants||'').split(',').filter(Boolean) };
+    let assigns;
+    const its = (entry.items||[]).map(i => {
+      try { assigns = JSON.parse(i.assignments||'{}'); } catch(e) { assigns = {}; }
+      return { ...i, qty: parseInt(i.qty)||0, assignments: assigns };
+    });
+    setOrder(o); setItems(its); setScene('order');
+  }
+
+  function setScene(s) { setScreen(s); }
+
+  return (
+    <div className="screen fade-in" style={{background:'#1a0a00'}}>
+      <div style={{padding:'20px 16px 12px',display:'flex',alignItems:'center',gap:12,borderBottom:'1px solid #ffffff10'}}>
+        <button className="btn btn-ghost" style={{width:40,height:40,padding:0,borderRadius:10,fontSize:18}}
+          onClick={() => setScreen('home')}>←</button>
+        <div>
+          <div className="title-font" style={{fontSize:24,color:'#f59e0b',letterSpacing:1}}>HISTORIAL</div>
+          <div style={{color:'#ffffff50',fontSize:12}}>Pedidos anteriores</div>
+        </div>
+      </div>
+
+      <div style={{flex:1,overflow:'auto',padding:'12px 16px'}}>
+        {loading && <div style={{textAlign:'center',padding:'40px 0',color:'#ffffff40',fontSize:14}}>Cargando...</div>}
+        {error   && <div style={{background:'#c0392b22',borderRadius:10,padding:'10px 14px',color:'#ff8a80',fontSize:13,marginBottom:16}}>{error}</div>}
+
+        {!loading && history.length===0 && !error && (
+          <div style={{textAlign:'center',padding:'60px 0',color:'#ffffff30',fontSize:14}}>
+            Todavía no hay pedidos guardados 😄
+          </div>
+        )}
+
+        {history.map(entry => {
+          const total   = (entry.items||[]).reduce((s,i)=>s+(parseInt(i.qty)||0),0);
+          const people  = (entry.order.participants||'').split(',').filter(Boolean);
+          const topItems= [...(entry.items||[])].sort((a,b)=>(parseInt(b.qty)||0)-(parseInt(a.qty)||0)).slice(0,3);
+          const isActive= entry.order.status === 'active';
+          return (
+            <div key={entry.order.id} style={{
+              background:'#2a1200',border:'1px solid #ffffff10',borderRadius:16,
+              padding:'14px',marginBottom:10
+            }}>
+              <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:8}}>
+                <div>
+                  <div style={{fontSize:14,fontWeight:700,color:'#fff'}}>{fmtDate(entry.order.date)}</div>
+                  <div style={{fontSize:11,color:'#ffffff50',marginTop:2}}>
+                    {people.join(', ')||'Sin participantes'}
+                  </div>
+                </div>
+                <div style={{textAlign:'right'}}>
+                  {entry.order.code && entry.order.code!=='----' && (
+                    <span style={{fontSize:11,color:'#ffffff30',letterSpacing:1,display:'block'}}>
+                      {entry.order.code}
+                    </span>
+                  )}
+                  <span className="title-font" style={{fontSize:22,color:'#f59e0b',letterSpacing:1}}>
+                    {total} 🫔
+                  </span>
+                  {isActive && <span style={{fontSize:10,color:'#4ade80',display:'block'}}>● activo</span>}
+                </div>
+              </div>
+
+              {/* Top items */}
+              {topItems.length>0 && (
+                <div style={{display:'flex',gap:4,flexWrap:'wrap',marginBottom:10}}>
+                  {topItems.map(item => {
+                    const emp = EMPANADAS.find(e=>e.id===item.flavor);
+                    return (
+                      <span key={item.id} style={{
+                        fontSize:11,padding:'3px 8px',borderRadius:99,
+                        background:'#ffffff0a',color:'#ffffff60'
+                      }}>{emp?.emoji} {emp?.name||item.flavor} ×{item.qty}</span>
+                    );
+                  })}
+                  {(entry.items||[]).length>3 && (
+                    <span style={{fontSize:11,padding:'3px 8px',borderRadius:99,
+                      background:'#ffffff0a',color:'#ffffff40'}}>+{(entry.items||[]).length-3} más</span>
+                  )}
+                </div>
+              )}
+
+              <div style={{display:'flex',gap:8}}>
+                <button className="btn btn-ghost" style={{flex:1,height:38,fontSize:13}}
+                  onClick={()=>viewOrder(entry)}>
+                  👁 Ver
+                </button>
+                <button className="btn btn-primary" style={{flex:1,height:38,fontSize:13}}
+                  onClick={()=>repeatOrder(entry)}>
+                  🔁 Repetir
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SETTINGS SCREEN
+// ═══════════════════════════════════════════════════════════════
+function SettingsScreen({ setScreen, backendUrl, setBackendUrl }) {
+  const [url,   setUrl]   = useState(backendUrl||'');
+  const [status,setStatus]= useState('');
+  const [busy,  setBusy]  = useState(false);
+
+  async function test() {
+    if (!url.includes('script.google.com')) { setStatus('URL inválida ❌'); return; }
+    setBusy(true); setStatus('');
+    const s = loadLocal(); saveLocal({...s, backendUrl: url});
+    setBackendUrl(url);
+    const res = await api({ action: 'ping' });
+    setBusy(false);
+    setStatus(res?.ok ? '¡Conectado! ✅' : 'No se pudo conectar ❌');
+  }
+
+  function save() {
+    const s = loadLocal(); saveLocal({...s, backendUrl: url});
+    setBackendUrl(url);
+    setScreen('home');
+  }
+
+  return (
+    <div className="screen fade-in" style={{background:'#1a0a00',padding:'20px'}}>
+      <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:32}}>
+        <button className="btn btn-ghost" style={{width:40,height:40,padding:0,borderRadius:10,fontSize:18}}
+          onClick={() => setScreen('home')}>←</button>
+        <div>
+          <div className="title-font" style={{fontSize:26,color:'#f59e0b',letterSpacing:1}}>CONFIGURACIÓN</div>
+          <div style={{color:'#ffffff50',fontSize:12}}>Backend de Google Apps Script</div>
+        </div>
+      </div>
+
+      <div style={{background:'#ffffff08',borderRadius:12,padding:'14px',marginBottom:20,fontSize:13,color:'#ffffff60',lineHeight:1.6}}>
+        <div style={{fontWeight:700,color:'#fff',marginBottom:6}}>¿Cómo configurar?</div>
+        1. Andá a <span style={{color:'#75ACDF'}}>script.google.com</span> → Nuevo proyecto<br/>
+        2. Pegá el código de <code style={{background:'#ffffff10',padding:'1px 5px',borderRadius:4}}>Code.gs</code><br/>
+        3. Implementar → Nueva implementación → Aplicación web<br/>
+        4. Ejecutar como: <b style={{color:'#fff'}}>Yo</b> | Acceso: <b style={{color:'#fff'}}>Cualquier usuario</b><br/>
+        5. Copiá la URL <code style={{background:'#ffffff10',padding:'1px 5px',borderRadius:4}}>/exec</code> y pegala acá abajo
+      </div>
+
+      <div style={{marginBottom:8,color:'#ffffff60',fontSize:12,fontWeight:600,letterSpacing:.5}}>
+        URL DEL APPS SCRIPT
+      </div>
+      <textarea
+        value={url}
+        onChange={e=>setUrl(e.target.value.trim())}
+        placeholder="https://script.google.com/macros/s/.../exec"
+        rows={3}
+        style={{
+          width:'100%',background:'#ffffff0d',border:'1px solid #ffffff20',borderRadius:12,
+          padding:'12px',color:'#fff',fontSize:12,resize:'none',marginBottom:12,lineHeight:1.5
+        }}
+      />
+
+      {status && (
+        <div style={{
+          background: status.includes('✅')?'#4ade8020':'#ef444420',
+          border:`1px solid ${status.includes('✅')?'#4ade8040':'#ef444440'}`,
+          borderRadius:10,padding:'10px 14px',fontSize:13,marginBottom:12,
+          color:status.includes('✅')?'#86efac':'#fca5a5'
+        }}>{status}</div>
+      )}
+
+      <div style={{display:'flex',gap:8}}>
+        <button className="btn btn-ghost" style={{flex:1,height:48}} onClick={test} disabled={busy}>
+          {busy?'Probando...':'🔍 Probar'}
+        </button>
+        <button className="btn btn-primary" style={{flex:2,height:48}} onClick={save}>
+          Guardar
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MOUNT
+// ═══════════════════════════════════════════════════════════════
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+  </script>
+</body>
+</html>
